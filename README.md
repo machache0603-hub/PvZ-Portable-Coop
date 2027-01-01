@@ -1,8 +1,12 @@
+**上游官方仓库：[https://github.com/wszqkzqk/PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable)**
+
+本项目是基于 PvZ-Portable 的个人二次开发版本。多人联机功能由本仓库独立维护。
+
 # PvZ-Portable-Coop ｜ 多人联机无尽生存
 
 和朋友在同一块草坪上合作守住一波又一波僵尸。房主可以选择白天、黑夜、泳池、浓雾或屋顶，默认两人，也可以调整房间人数。游戏支持显示队友光标、同步暂停和断线重连。
 
-这是基于 [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable) 的个人联机版，源码来自 [联机分支 ad6b3ed](https://github.com/machache0603-hub/PvZ-Portable/commit/ad6b3ed94f14fd01d0e78e896af330dedc6aab32)。请从本仓库[编译桌面客户端](#compiling)。下方英文文档中的预编译包与网页版链接指向上游项目。
+本仓库的初始源码来自 [联机分支 ad6b3ed](https://github.com/machache0603-hub/PvZ-Portable/commit/ad6b3ed94f14fd01d0e78e896af330dedc6aab32)。请从本仓库[编译桌面客户端](#compiling)。下方英文文档中的预编译包与网页版链接指向上游项目。
 
 ## 两个人怎么联机
 
@@ -23,6 +27,18 @@
 ```
 
 **自建中继**　在双方都能访问的电脑上运行 `pvz-relay 24680`，Windows 下用 `pvz-relay.exe 24680`。客户端的地址格式为 `主机名:端口`，默认使用 TCP 24680。房间号只在创建它的服务上有效。若找不到房间，先核对双方连接的主机与端口。
+
+## 联机实机截图
+
+以下画面来自同一台电脑上两个客户端的自动联机测试。房间号在截图前已隐藏。
+
+**双人大厅**　Sunny 创建无尽泳池房间，Clover 加入后，人数显示为 2 / 2。
+
+![无尽泳池双人大厅，房间号已用星号遮盖](docs/images/coop-lobby.png)
+
+**泳池实战**　左上方的 Clover 标记显示队友的光标位置。点击右上方的「队友卡槽」可以查看队友的选卡。
+
+![双人无尽泳池实战，画面左上方可见队友 Clover 的光标](docs/images/coop-pool.png)
 
 ## Online co-op
 
