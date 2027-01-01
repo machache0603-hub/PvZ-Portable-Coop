@@ -31,7 +31,8 @@
 //
 // The relay owns the clock. While a room runs, it closes a turn every TURN_MS, puts the commands it received into that
 // turn and sends it to everyone. Clients simulate TICKS_PER_TURN board ticks per turn, so all boards see the same
-// commands on the same tick. The relay keeps the turn log, which lets a (re)joining player catch up from the start.
+// commands on the same tick. Only fresh clients need the whole log. A live board resumes at the first turn that
+// hasn't reached its queue. The optional Join/Started suffixes are ignored by older v2 peers.
 namespace Net
 {
 constexpr uint8_t	PROTOCOL_VERSION = 2;
@@ -49,6 +50,7 @@ enum class ClientMsg : uint8_t
 {
 	Create = 1,	// u8 protocol, str build, u8 stage, u8 max players, str name
 	Join,		// u8 protocol, str build, str room code, str name, u32 seat token (0: new player)
+				// optional for resume: u32 game seed, u32 first missing turn
 	Start,
 	Command,	// raw command bytes
 	Hash,		// u32 turn, u32 hash
@@ -63,7 +65,7 @@ enum class ServerMsg : uint8_t
 	Welcome = 1,	// str room code, u8 own id, u8 stage, u8 max players, u32 seat token
 	Error,			// u8 ErrorCode
 	Players,		// u8 host id, u8 count, { u8 id, u8 connected, str name }
-	Started,		// u32 seed, u32 turns that already ran
+	Started,		// u32 seed, u32 turns that already ran, optional u32 first turn sent (default 0)
 	Turn,			// u32 turn, u8 count, { u8 player, u8 size, bytes }
 	EmptyTurns,		// u32 first turn, u32 count
 	Paused,			// u8 PauseReason, u8 player
@@ -72,7 +74,7 @@ enum class ServerMsg : uint8_t
 	Pong
 };
 
-enum class ErrorCode : uint8_t { Version = 1, NoRoom, RoomFull, BadRequest, ServerFull };
+enum class ErrorCode : uint8_t { Version = 1, NoRoom, RoomFull, BadRequest, ServerFull, CannotResume };
 enum class PauseReason : uint8_t { Running, Player, Disconnected };
 
 enum class Command : uint8_t

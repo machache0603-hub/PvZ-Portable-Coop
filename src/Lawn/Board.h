@@ -153,6 +153,10 @@ public:
 	std::unique_ptr<ToolTipWidget>		mToolTip;
 	std::unique_ptr<CutScene>			mCutScene;
 	std::unique_ptr<Challenge>			mChallenge;
+	// Extra jalapeno flames are local to co-op. Keep the twelve original IDs
+	// per row in the old save block beginning at mPaused.
+	static constexpr int			EXTRA_FLAMES = (MAX_GRID_SIZE_X - CLASSIC_GRID_SIZE_X) * GRID_CELL_WIDTH / 68;
+	ReanimationID					mExtraFwooshID[MAX_GRID_SIZE_Y][EXTRA_FLAMES]{};
 	bool							mPaused;
 	GridSquareType					mGridSquareType[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
 	int32_t							mGridCelLook[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y];
@@ -365,6 +369,9 @@ public:
 	int								GetNumSeedsInBank();
 	bool					StageIsNight();
 	bool					StageHasPool();
+	int								GridCols() const;
+	int								ExtraWidth() const { return (GridCols() - CLASSIC_GRID_SIZE_X) * GRID_CELL_WIDTH; }
+	int								WorldWidth() const { return BOARD_WIDTH + ExtraWidth(); }
 	// Rows in use on this board: 6 in single-player (5-row lawns keep a dirt row 5), 10 or 12 in co-op
 	int								GridRows() const;
 	int								LastPlayableRow();
@@ -507,6 +514,7 @@ public:
 	Plant*							FindUmbrellaPlant(int theGridX, int theGridY);
 	void							SetTutorialState(TutorialState theTutorialState);
 	void							DoFwoosh(int theRow);
+	ReanimationID&					FwooshID(int theRow, int theIndex);
 	void							UpdateFwoosh();
 	Plant*							SpecialPlantHitTest(int x, int y);
 	void							UpdateMousePosition();

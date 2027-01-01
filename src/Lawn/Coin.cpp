@@ -513,9 +513,10 @@ void Coin::UpdateFall()
 		}
 
 		mPosX += mVelX;
-		if (mPosX > BOARD_WIDTH - mWidth && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS)
+		const int aRightLimit = (mBoard ? mBoard->WorldWidth() : BOARD_WIDTH) - mWidth;
+		if (mPosX > aRightLimit && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS)
 		{
-			mPosX = BOARD_WIDTH - mWidth;
+			mPosX = aRightLimit;
 			mVelX = -0.4f - RandRangeFloat(0.0f, 0.4f);
 		}
 		else if (mPosX < 0.0f)
@@ -1415,7 +1416,7 @@ void Coin::MouseDown([[maybe_unused]] int x, [[maybe_unused]] int y, int theClic
 	{
 		if (mApp->IsNetGame())
 		{
-			if (mCoopFlying)
+			if (mCoopFlying || !mApp->mNetSession->CanPlay())
 				return;
 			mApp->mNetSession->SendCommand(Net::Writer().U8(static_cast<int>(Net::Command::Collect)).U32(mBoard->mCoins.DataArrayGetID(this)));
 			if (IsSun() || IsMoney())

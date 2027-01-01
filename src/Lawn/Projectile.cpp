@@ -277,7 +277,7 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if (mPosX > WIDE_BOARD_WIDTH || mPosX + mWidth < 0.0f)
+	if (mPosX > mBoard->WorldWidth() || mPosX + mWidth < 0.0f)
 	{
 		Die();
 		return;

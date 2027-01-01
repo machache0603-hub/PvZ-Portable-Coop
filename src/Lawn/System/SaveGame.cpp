@@ -41,6 +41,7 @@
 #include "misc/Buffer.h"
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -1601,10 +1602,10 @@ struct BoardBaseFieldEntry
 // Single source of truth for Board base fields: field order is the write order.
 static constexpr BoardBaseFieldEntry gBoardBaseFields[] = {
 	{ BOARD_FIELD_PAUSED, [](PortableSaveContext& c, Board* theBoard){ c.SyncBool(theBoard->mPaused); } },
-	{ BOARD_FIELD_GRID_SQUARE_TYPE, [](PortableSaveContext& c, Board* theBoard){ for (auto& aColumn : theBoard->mGridSquareType) SyncEnum32Array(c, &aColumn[0], theBoard->GridRows()); } },
-	{ BOARD_FIELD_GRID_CEL_LOOK, [](PortableSaveContext& c, Board* theBoard){ for (auto& aColumn : theBoard->mGridCelLook) SyncInt32Array(c, &aColumn[0], theBoard->GridRows()); } },
-	{ BOARD_FIELD_GRID_CEL_OFFSET, [](PortableSaveContext& c, Board* theBoard){ for (auto& aColumn : theBoard->mGridCelOffset) SyncInt32Array(c, &aColumn[0][0], theBoard->GridRows() * 2); } },
-	{ BOARD_FIELD_GRID_CEL_FOG, [](PortableSaveContext& c, Board* theBoard){ for (auto& aColumn : theBoard->mGridCelFog) SyncInt32Array(c, &aColumn[0], theBoard->GridRows() + 1); } },
+	{ BOARD_FIELD_GRID_SQUARE_TYPE, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < theBoard->GridCols(); ++x) SyncEnum32Array(c, &theBoard->mGridSquareType[x][0], theBoard->GridRows()); } },
+	{ BOARD_FIELD_GRID_CEL_LOOK, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < theBoard->GridCols(); ++x) SyncInt32Array(c, &theBoard->mGridCelLook[x][0], theBoard->GridRows()); } },
+	{ BOARD_FIELD_GRID_CEL_OFFSET, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < theBoard->GridCols(); ++x) SyncInt32Array(c, &theBoard->mGridCelOffset[x][0][0], theBoard->GridRows() * 2); } },
+	{ BOARD_FIELD_GRID_CEL_FOG, [](PortableSaveContext& c, Board* theBoard){ for (int x = 0; x < theBoard->GridCols(); ++x) SyncInt32Array(c, &theBoard->mGridCelFog[x][0], theBoard->GridRows() + 1); } },
 	{ BOARD_FIELD_ENABLE_GRAVESTONES, [](PortableSaveContext& c, Board* theBoard){ c.SyncBool(theBoard->mEnableGraveStones); } },
 	{ BOARD_FIELD_SPECIAL_GRAVESTONE_X, [](PortableSaveContext& c, Board* theBoard){ c.SyncInt32(theBoard->mSpecialGraveStoneX); } },
 	{ BOARD_FIELD_SPECIAL_GRAVESTONE_Y, [](PortableSaveContext& c, Board* theBoard){ c.SyncInt32(theBoard->mSpecialGraveStoneY); } },
@@ -2669,8 +2670,35 @@ template <typename T> inline static void SyncDataArray(SaveGameContext& theConte
 
 static void SyncBoard(SaveGameContext& theContext, Board* theBoard)
 {
-	size_t offset = size_t(&theBoard->mPaused) - size_t(theBoard);
-	theContext.SyncBytes(&theBoard->mPaused, static_cast<int>(sizeof(Board) - offset));
+	// Legacy .dat files store a single length-prefixed block starting at mPaused.
+	// Its four grids have nine columns, even though the live board has room for more.
+	constexpr size_t aColumnBytes = sizeof(theBoard->mGridSquareType[0]) + sizeof(theBoard->mGridCelLook[0])
+		+ sizeof(theBoard->mGridCelOffset[0]) + sizeof(theBoard->mGridCelFog[0]);
+	constexpr size_t aGrowth = (MAX_GRID_SIZE_X - CLASSIC_GRID_SIZE_X) * aColumnBytes;
+	static_assert(aGrowth % alignof(Board) == 0);
+	auto* aBase = reinterpret_cast<uint8_t*>(theBoard);
+	auto Offset = [&](const void* theField) { return static_cast<const uint8_t*>(theField) - aBase; };
+	const size_t aStart = Offset(&theBoard->mPaused);
+	std::vector<uint8_t> aBlock(sizeof(Board) - aStart - aGrowth);
+	theContext.SyncBytes(aBlock.data(), static_cast<int>(aBlock.size()));
+	if (theContext.mFailed)
+		return;
+
+	auto* aSource = aBlock.data();
+	auto Restore = [&](void* theDest, size_t theSize)
+	{
+		std::memcpy(theDest, aSource, theSize);
+		aSource += theSize;
+	};
+	Restore(&theBoard->mPaused, Offset(theBoard->mGridSquareType) - aStart);
+	Restore(theBoard->mGridSquareType, CLASSIC_GRID_SIZE_X * sizeof(theBoard->mGridSquareType[0]));
+	Restore(theBoard->mGridCelLook, CLASSIC_GRID_SIZE_X * sizeof(theBoard->mGridCelLook[0]));
+	Restore(theBoard->mGridCelOffset, CLASSIC_GRID_SIZE_X * sizeof(theBoard->mGridCelOffset[0]));
+	Restore(theBoard->mGridCelFog, CLASSIC_GRID_SIZE_X * sizeof(theBoard->mGridCelFog[0]));
+	Restore(&theBoard->mEnableGraveStones, Offset(&theBoard->mCoopPlayers) - Offset(&theBoard->mEnableGraveStones));
+	// Never restore runtime containers or camera state from raw bytes.
+	aSource += Offset(&theBoard->mPrevBoardResult) - Offset(&theBoard->mCoopPlayers);
+	Restore(&theBoard->mPrevBoardResult, sizeof(Board) - Offset(&theBoard->mPrevBoardResult));
 
 	SyncDataArray(theContext, theBoard->mZombies);
 	SyncDataArray(theContext, theBoard->mPlants);

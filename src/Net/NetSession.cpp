@@ -25,9 +25,8 @@
 
 using namespace Net;
 
-static constexpr int CONNECT_TIMEOUT_FRAMES = 1000;
-static constexpr int RETRY_FRAMES = 200;
-static constexpr int MAX_ATTEMPTS = 25;
+static constexpr auto CONNECT_TIMEOUT = std::chrono::seconds(10);
+static constexpr auto MAX_RETRY_DELAY = std::chrono::milliseconds(4000);
 static constexpr int JITTER_TURNS = 2;	// refill to this many turns after running dry
 
 NetSession::NetSession() = default;
@@ -45,16 +44,21 @@ NetSession::~NetSession()
 
 void NetSession::Fail(const std::string& theError, bool theMayReconnect)
 {
-	if (mState == State::Playing && theMayReconnect && mAttempts < MAX_ATTEMPTS)
+	if (mState == State::Playing && theMayReconnect)
 	{
+		// Discard only transport bytes. The board, partially played turn and
+		// fully decoded queue belong to the same simulation after reconnect.
 		Close(mSocket);
 		mSocket = INVALID;
 		mIn.clear();
 		mOut.clear();
 		mReconnecting = true;
-		mConnectFrames = 0;
+		mResumeTarget.reset();
+		mNextRetry = std::chrono::steady_clock::now() + mRetryDelay;
+		mRetryDelay = std::min(mRetryDelay * 2, MAX_RETRY_DELAY);
 		return;
 	}
+	mReconnecting = false;
 	mState = State::Failed;
 	if (mError.empty())
 		mError = theError;
@@ -69,6 +73,7 @@ bool NetSession::Open(const std::string& theHost, uint16_t thePort)
 		return false;
 	}
 	mSocket = Connect(theHost.empty() ? "127.0.0.1" : theHost, thePort);
+	mConnectDeadline = std::chrono::steady_clock::now() + CONNECT_TIMEOUT;
 	if (mSocket == INVALID)
 	{
 		Fail("找不到主机");
@@ -79,7 +84,11 @@ bool NetSession::Open(const std::string& theHost, uint16_t thePort)
 
 void NetSession::SendJoin(const std::string& theCode)
 {
-	AppendFrame(mOut, ClientMsg::Join, Writer().U8(PROTOCOL_VERSION).Str(mBuild).Str(theCode).Str(mName).U32(mToken).mData);
+	Writer aJoin;
+	aJoin.U8(PROTOCOL_VERSION).Str(mBuild).Str(theCode).Str(mName).U32(mToken);
+	if (mReconnecting)
+		aJoin.U32(mSeed).U32(mReceivedTurns);
+	AppendFrame(mOut, ClientMsg::Join, aJoin.mData);
 }
 
 bool NetSession::Create(const std::string& theHost, uint16_t thePort, const std::string& theBuild, const std::string& theName, int theStage, int theMaxPlayers)
@@ -117,21 +126,21 @@ bool NetSession::Join(const std::string& theHost, uint16_t thePort, const std::s
 
 void NetSession::Update()
 {
+	if (mState == State::Failed)
+		return;
 	const auto aNow = std::chrono::steady_clock::now();
 	if (mSocket == INVALID || aNow - mLastUpdate > std::chrono::seconds(1))
 		mLastHeard = aNow;	// not connected, or this program itself stood still
 	mLastUpdate = aNow;
 	if (mSocket == INVALID)
 	{
-		if (!mReconnecting || ++mConnectFrames < RETRY_FRAMES)
+		if (!mReconnecting || aNow < mNextRetry)
 			return;
-		mConnectFrames = 0;
-		mAttempts++;
 		if (!Open(mHost, mPort))
 			return;
 		SendJoin(mCode);
 	}
-	if ((mState == State::Connecting || mReconnecting) && ++mConnectFrames > CONNECT_TIMEOUT_FRAMES)
+	if ((mState == State::Connecting || mReconnecting) && aNow > mConnectDeadline)
 	{
 		Fail("连接超时");
 		return;
@@ -152,8 +161,9 @@ void NetSession::Update()
 		{
 			mIn.insert(mIn.end(), aBuffer, aBuffer + aSize);
 			mLastHeard = aNow;
+			mConnectDeadline = aNow + CONNECT_TIMEOUT;
 		}
-		ConsumeFrames(mIn, [this](int theType, Reader& theReader) { HandleMessage(static_cast<ServerMsg>(theType), theReader); return mState != State::Failed; });
+		ProcessInput();
 		if (aSize < 0 && mState != State::Failed)
 			Fail("与主机的连接已断开");
 	}
@@ -180,20 +190,48 @@ void NetSession::Update()
 	}
 }
 
+void NetSession::ProcessInput()
+{
+	ConsumeFrames(mIn, [this](int theType, Reader& theReader)
+	{
+		HandleMessage(static_cast<ServerMsg>(theType), theReader);
+		return mState != State::Failed;
+	});
+	if (mReconnecting && mResumeTarget && mReceivedTurns >= *mResumeTarget)
+	{
+		mResumeTarget.reset();
+		mReconnecting = false;
+		mLostCommands = true;
+		mRetryDelay = INITIAL_RETRY_DELAY;
+	}
+}
+
 void NetSession::HandleMessage(ServerMsg theType, Reader& theReader)
 {
 	switch (theType)
 	{
 	case ServerMsg::Welcome:
-		mCode = theReader.Str();
-		mPlayerId = theReader.U8();
-		mStage = std::clamp(theReader.U8(), 1, 5);
-		mMaxPlayers = theReader.U8();
-		mToken = theReader.U32();
+	{
+		const auto aCode = theReader.Str();
+		const int anId = theReader.U8();
+		const int aStage = theReader.U8();
+		const int aMaxPlayers = theReader.U8();
+		const uint32_t aToken = theReader.U32();
+		if (!theReader.mOk || (mReconnecting && (aCode != mCode || anId != mPlayerId || aStage != mStage || aToken != mToken)))
+		{
+			Fail("原房间或玩家位置已变更，无法续玩", false);
+			break;
+		}
 		if (mReconnecting)
 			break;	// the turns follow
+		mCode = aCode;
+		mPlayerId = anId;
+		mStage = std::clamp(aStage, 1, 5);
+		mMaxPlayers = aMaxPlayers;
+		mToken = aToken;
 		mState = State::Lobby;
 		break;
+	}
 
 	case ServerMsg::Error:
 		switch (static_cast<ErrorCode>(theReader.U8()))
@@ -201,6 +239,7 @@ void NetSession::HandleMessage(ServerMsg theType, Reader& theReader)
 		case ErrorCode::Version:	Fail("游戏版本不同，不能一起玩", false); break;
 		case ErrorCode::NoRoom:		Fail("没有这个房间", false); break;
 		case ErrorCode::RoomFull:	Fail("房间人数已满", false); break;
+		case ErrorCode::CannotResume: Fail("原对局已失效，无法续玩", false); break;
 		default:					Fail("主机不接受这个要求", false); break;
 		}
 		break;
@@ -224,26 +263,41 @@ void NetSession::HandleMessage(ServerMsg theType, Reader& theReader)
 	}
 
 	case ServerMsg::Started:
-		mSeed = theReader.U32();
-		if (mReconnecting)
+	{
+		const uint32_t aSeed = theReader.U32();
+		const uint32_t aTotal = theReader.U32();
+		const uint32_t aFirst = theReader.mPos < theReader.mSize ? theReader.U32() : 0;
+		if (!theReader.mOk || aFirst > mReceivedTurns || aTotal < mReceivedTurns ||
+			(mReconnecting ? aSeed != mSeed : mState != State::Lobby))
 		{
-			mReconnecting = false;
-			mLostCommands = true;
-			mAttempts = 0;
-			mSkipTurns = mReceivedTurns;
+			Fail("对局进度不匹配，无法续玩", false);
 			break;
 		}
-		mReplayTurns = theReader.U32();
+		if (mReconnecting)
+		{
+			mResumeTarget = aTotal;
+			break;
+		}
+		mSeed = aSeed;
+		mReplayTurns = aTotal;
 		mReceivedTurns = 0;
 		mTurns.clear();
 		mTurn = 0;
 		mTickInTurn = 0;
 		mState = State::Playing;
 		break;
+	}
 
 	case ServerMsg::Turn:
 	{
-		theReader.U32();
+		const uint32_t aTurn = theReader.U32();
+		if (!theReader.mOk || aTurn > mReceivedTurns || mState != State::Playing || (mReconnecting && !mResumeTarget))
+		{
+			Fail("回合记录不连续，无法续玩", false);
+			break;
+		}
+		if (aTurn < mReceivedTurns)
+			break; // older v2 relays resend the prefix; do not decode its commands
 		std::vector<TurnCommand> aCommands;
 		for (int i = theReader.U8(); i > 0 && theReader.mOk; i--)
 		{
@@ -252,24 +306,29 @@ void NetSession::HandleMessage(ServerMsg theType, Reader& theReader)
 			if (const uint8_t* aData = theReader.Bytes(aSize))
 				aCommands.push_back({ aPlayer, std::vector<uint8_t>(aData, aData + aSize) });
 		}
-		if (mSkipTurns > 0)
+		if (!theReader.mOk)
 		{
-			mSkipTurns--;
+			Fail("回合数据不完整", false);
 			break;
 		}
 		mReceivedTurns++;
-		mTurns.push_back(std::move(aCommands));
+		if (!aCommands.empty())
+			mTurns.emplace_back(aTurn, std::move(aCommands));
 		break;
 	}
 
 	case ServerMsg::EmptyTurns:
 	{
-		theReader.U32();
-		const uint32_t aCount = std::min(theReader.U32(), 100000000U);
-		const uint32_t aSkipped = std::min(aCount, mSkipTurns);
-		mSkipTurns -= aSkipped;
-		mReceivedTurns += aCount - aSkipped;
-		mTurns.resize(mTurns.size() + aCount - aSkipped);
+		const uint32_t aFirst = theReader.U32();
+		const uint32_t aCount = theReader.U32();
+		const uint32_t anEnd = aFirst + aCount;
+		if (!theReader.mOk || mState != State::Playing || (mReconnecting && !mResumeTarget) ||
+			aFirst > mReceivedTurns || anEnd < aFirst || anEnd > mResumeTarget.value_or(mReplayTurns))
+		{
+			Fail("空回合记录不连续，无法续玩", false);
+			break;
+		}
+		mReceivedTurns = std::max(mReceivedTurns, anEnd);
 		break;
 	}
 
@@ -300,23 +359,25 @@ void NetSession::HandleMessage(ServerMsg theType, Reader& theReader)
 	}
 }
 
-void NetSession::SendStart() { if (!mReconnecting) AppendFrame(mOut, ClientMsg::Start, {}); }
-void NetSession::SendCommand(const Writer& theCommand) { if (!mReconnecting) AppendFrame(mOut, ClientMsg::Command, theCommand.mData); }
-void NetSession::SendPause(bool thePause) { if (!mReconnecting) AppendFrame(mOut, ClientMsg::Pause, Writer().U8(thePause).mData); }
-void NetSession::SendCursor(int theX, int theY, int theSeed) { if (!mReconnecting) AppendFrame(mOut, ClientMsg::Cursor, Writer().U16(theX).U16(theY).U8(theSeed).mData); }
-void NetSession::SendHash(uint32_t theTurn, uint32_t theHash) { if (!mReconnecting) AppendFrame(mOut, ClientMsg::Hash, Writer().U32(theTurn).U32(theHash).mData); }
+void NetSession::SendStart() { if (mState == State::Lobby) AppendFrame(mOut, ClientMsg::Start, {}); }
+void NetSession::SendCommand(const Writer& theCommand) { if (mState == State::Playing && !mReconnecting) AppendFrame(mOut, ClientMsg::Command, theCommand.mData); }
+void NetSession::SendPause(bool thePause) { if (mState == State::Playing && !mReconnecting) AppendFrame(mOut, ClientMsg::Pause, Writer().U8(thePause).mData); }
+void NetSession::SendCursor(int theX, int theY, int theSeed) { if (CanPlay()) AppendFrame(mOut, ClientMsg::Cursor, Writer().U16(theX).U16(theY).U8(theSeed).mData); }
+void NetSession::SendHash(uint32_t theTurn, uint32_t theHash) { if (mState == State::Playing && !mReconnecting) AppendFrame(mOut, ClientMsg::Hash, Writer().U32(theTurn).U32(theHash).mData); }
 
 int NetSession::BufferedTicks() const
 {
-	return static_cast<int>(std::min<size_t>(mTurns.size(), 100000000)) * TICKS_PER_TURN - mTickInTurn;
+	return static_cast<int>(std::min(mReceivedTurns - mTurn, 100000000U)) * TICKS_PER_TURN - mTickInTurn;
 }
 
 int NetSession::TicksToRun()
 {
+	if (mState != State::Playing || mReconnecting)
+		return 0;
 	const int aBuffered = BufferedTicks();
 	if (aBuffered <= 0)
 		mBuffering = true;
-	if (mBuffering && aBuffered < JITTER_TURNS * TICKS_PER_TURN)
+	if (mBuffering && aBuffered < JITTER_TURNS * TICKS_PER_TURN && (aBuffered <= 0 || mPauseReason == PauseReason::Running))
 		return 0;
 	mBuffering = false;
 	if (IsCatchingUp())
@@ -347,11 +408,17 @@ bool NetSession::BeginTick(std::vector<TurnCommand>& theCommands)
 {
 	const bool aOpensTurn = mTickInTurn == 0;
 	if (aOpensTurn)
-		theCommands = mTurns.front();
+	{
+		theCommands.clear();
+		if (!mTurns.empty() && mTurns.front().first == mTurn)
+		{
+			theCommands = std::move(mTurns.front().second);
+			mTurns.pop_front();
+		}
+	}
 	if (++mTickInTurn == TICKS_PER_TURN)
 	{
 		mTickInTurn = 0;
-		mTurns.pop_front();
 		mTurn++;
 	}
 	return aOpensTurn;

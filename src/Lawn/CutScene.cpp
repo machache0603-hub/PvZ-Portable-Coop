@@ -197,7 +197,8 @@ void CutScene::PlaceAZombie(ZombieType theZombieType, int theGridX, int theGridY
 
 	if (mApp->mCoopMode)
 	{
-		// spread them along the whole street of the taller board
+		// Keep the preview on the street beyond the expanded lawn.
+		aZombie->mPosX += mBoard->ExtraWidth();
 		constexpr float FEET = 110.0f;
 		const float aStretch = static_cast<float>(mBoard->WorldHeight() - LAWN_YMIN) / (BOARD_HEIGHT - LAWN_YMIN);
 		aZombie->mPosY = (aZombie->mPosY + FEET - LAWN_YMIN) * aStretch + LAWN_YMIN - FEET;
@@ -1744,7 +1745,7 @@ void CutScene::ClearUpsellBoard()
 	for (int i = 0; i < mBoard->GridRows(); i++)
 	{
 		mBoard->mIceTimer[i] = 0;
-		mBoard->mIceMinX[i] = BOARD_WIDTH;
+		mBoard->mIceMinX[i] = mBoard->WorldWidth();
 	}
 
 	mBoard->mZombies.DataArrayFreeAll();
@@ -1975,7 +1976,7 @@ void CutScene::LoadUpsellBoardRoof()
 	mBoard->mPlantRow[3] = PlantRowType::PLANTROW_NORMAL;
 	mBoard->mPlantRow[4] = PlantRowType::PLANTROW_NORMAL;
 	mBoard->mPlantRow[5] = PlantRowType::PLANTROW_DIRT;
-	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	for (int x = 0; x < mBoard->GridCols(); x++)
 	{
 		for (int y = 0; y < mBoard->GridRows(); y++)
 		{

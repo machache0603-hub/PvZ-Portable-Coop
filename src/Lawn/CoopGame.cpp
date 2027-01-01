@@ -145,7 +145,7 @@ void Board::CoopExecute(int thePlayer, const std::vector<uint8_t>& theCommand)
 		const SeedType aType = static_cast<SeedType>(aReader.U8());
 		const int anImitated = aReader.U8();
 		const int aBankIndex = aReader.U8();
-		if (!aReader.mOk || aGridX >= MAX_GRID_SIZE_X || aGridY >= GridRows() || aType >= SeedType::NUM_SEEDS_IN_CHOOSER ||
+		if (!aReader.mOk || aGridX >= GridCols() || aGridY >= GridRows() || aType >= SeedType::NUM_SEEDS_IN_CHOOSER ||
 			(aType == SeedType::SEED_IMITATER && anImitated >= SeedType::SEED_IMITATER))
 			return;
 		const SeedType anImitaterType = anImitated < SeedType::NUM_SEEDS_IN_CHOOSER ? static_cast<SeedType>(anImitated) : SeedType::SEED_NONE;
@@ -427,6 +427,7 @@ void Board::CoopUpdateLocal()
 	if (aSession.mLostCommands)
 	{
 		aSession.mLostCommands = false;
+		mCoopSentSeed = -1;
 		mCoopPendingPlants.clear();
 		for (Coin* aCoin : mCoins)
 			aCoin->mCoopFlying = false;
@@ -453,9 +454,9 @@ void Board::CoopUpdateLocal()
 
 	const int aSeed = IsPlantInCursor() ? static_cast<int>(GetSeedTypeInCursor()) :
 		mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL ? 254 : 255;
-	const int aX = std::clamp(static_cast<int>(ScreenToWorldX(mApp->mWidgetManager->mLastMouseX)), 0, BOARD_WIDTH - 1);
+	const int aX = std::clamp(static_cast<int>(ScreenToWorldX(mApp->mWidgetManager->mLastMouseX)), 0, WorldWidth() - 1);
 	const int aY = static_cast<int>(ScreenToWorldY(mApp->mWidgetManager->mLastMouseY));
-	if (++mCoopFrame % 10 == 0 && mApp->mGameScene == GameScenes::SCENE_PLAYING &&
+	if (++mCoopFrame % 10 == 0 && aSession.CanPlay() && mApp->mGameScene == GameScenes::SCENE_PLAYING &&
 		(aX != mCoopSentX || aY != mCoopSentY || aSeed != mCoopSentSeed))
 	{
 		mCoopSentX = aX;
@@ -465,7 +466,7 @@ void Board::CoopUpdateLocal()
 	}
 
 #ifdef PVZP_DEBUG
-	if (mApp->mCoopBot)
+	if (mApp->mCoopBot && aSession.CanPlay())
 		CoopUpdateBot();
 #endif
 }
@@ -508,7 +509,7 @@ void Board::CoopUpdateBot()
 			RefreshSeedPacketFromCursor();
 			return;
 		}
-		const int aGridX = Rand(MAX_GRID_SIZE_X);
+		const int aGridX = Rand(GridCols());
 		const int aGridY = Rand(GridRows());
 		// alternate between the whole board and views zoomed in on the target
 		const int aWorldX = GridToPixelX(aGridX, aGridY) + 40;
@@ -597,11 +598,11 @@ void Board::CoopDrawMessage(Graphics* g)
 	if (aSession.mState == Net::NetSession::State::Failed)
 		aMessage = aSession.mError;
 	else if (aSession.mReconnecting)
-		aMessage = "连接断开，正在重新连接……";
+		aMessage = "正在重连，已保留当前棋盘……";
 	else if (aSession.mDesyncTurn >= 0)
 		aMessage = "画面不同步，请重新开始房间";
 	else if (aSession.IsCatchingUp())
-		aMessage = "正在追上进度……";
+		aMessage = mApp->IsCoopReplay() ? "正在同步对局……" : "正在补齐缺失的回合……";
 	else if (aSession.mPauseReason != Net::PauseReason::Running)
 	{
 		const auto anItr = aSession.mPlayers.find(aSession.mPausePlayer);

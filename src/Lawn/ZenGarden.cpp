@@ -1377,11 +1377,11 @@ void ZenGarden::StinkyPickGoal(GridItem* theStinky)
 			return;
 		}
 
-		PvzpWeightedGridArray aPicks[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
+		PvzpWeightedGridArray aPicks[CLASSIC_GRID_SIZE_X * MAX_GRID_SIZE_Y];
 		int aPickCount = 0;
 
 		auto aSpecialGrids = GetSpecialGridPlacements();
-		PVZP_ASSERT(aSpecialGrids.size() < MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y);
+		PVZP_ASSERT(aSpecialGrids.size() < CLASSIC_GRID_SIZE_X * MAX_GRID_SIZE_Y);
 
 		for (const SpecialGridPlacement& aGrid : aSpecialGrids)
 		{

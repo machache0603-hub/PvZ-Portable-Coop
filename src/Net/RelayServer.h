@@ -50,6 +50,9 @@ public:
 	int		mTurnMs = TURN_MS;	// tests run faster
 
 private:
+#ifdef PVZP_NET_TESTS
+	friend struct ResumeTests;
+#endif
 	using Clock = std::chrono::steady_clock;
 	struct Room;
 	struct Connection
@@ -101,9 +104,9 @@ private:
 
 	bool	HandleMessage(Connection& theConnection, int theType, Reader& theReader);
 	bool	HandleHello(Connection& theConnection, bool theCreate, Reader& theReader);
-	void	Attach(Connection& theConnection, Room& theRoom, int thePlayer);
+	void	Attach(Connection& theConnection, Room& theRoom, int thePlayer, uint32_t theFirstTurn = 0);
 	void	AddCommand(Room& theRoom, int thePlayer, const uint8_t* theData, size_t theSize);
-	void	SendLog(Room& theRoom, Connection& theConnection);
+	void	SendLog(const Room& theRoom, Connection& theConnection, uint32_t theFirstTurn);
 	void	SendPlayers(Room& theRoom);
 	void	UpdatePause(Room& theRoom, bool theForceSend = false);
 	void	UpdateRoom(Room& theRoom, Clock::time_point theNow);

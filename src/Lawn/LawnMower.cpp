@@ -89,7 +89,7 @@ void LawnMower::LawnMowerInitialize(int theRow)
 void LawnMower::UpdatePool()
 {
 	bool isPoolRange = false;
-	if (mPosX > 26.0f && mPosX < 660.0f)
+	if (mPosX > 26.0f && mPosX < mBoard->WorldWidth() - 140.0f)
 	{
 		isPoolRange = true;
 	}
@@ -266,7 +266,7 @@ void LawnMower::Update()
 		mApp->mSoundSystem->StopFoley(FoleyType::FOLEY_LAWNMOWER);
 		Die();
 	}
-	if (mPosX > WIDE_BOARD_WIDTH)
+	if (mPosX > mBoard->WorldWidth())
 	{
 		Die();
 	}

@@ -232,6 +232,9 @@ bool RelayServer::HandleHello(Connection& theConnection, bool theCreate, Reader&
 	std::transform(aCode.begin(), aCode.end(), aCode.begin(), [](unsigned char c) { return static_cast<char>(c >= 'a' && c <= 'z' ? c - 32 : c); });
 	const std::string aName = CleanName(theReader.Str());
 	const uint32_t aToken = theReader.U32();
+	const bool aResume = theReader.mPos < theReader.mSize;
+	const uint32_t aSeed = aResume ? theReader.U32() : 0;
+	const uint32_t aFirstTurn = aResume ? theReader.U32() : 0;
 	auto anItr = mRooms.find(aCode);
 	if (!theReader.mOk || anItr == mRooms.end())
 	{
@@ -242,6 +245,11 @@ bool RelayServer::HandleHello(Connection& theConnection, bool theCreate, Reader&
 	if (aRoom.mBuild != aBuild)
 	{
 		SendError(theConnection, ErrorCode::Version);
+		return true;
+	}
+	if (aResume && (theReader.mPos != theReader.mSize || !aRoom.mStarted || aSeed != aRoom.mSeed || aFirstTurn > aRoom.mTurn))
+	{
+		SendError(theConnection, ErrorCode::CannotResume);
 		return true;
 	}
 
@@ -257,9 +265,16 @@ bool RelayServer::HandleHello(Connection& theConnection, bool theCreate, Reader&
 				aPlayer.mConnection = nullptr;
 				aRoom.mPausers.erase(anId);
 			}
-			Attach(theConnection, aRoom, anId);
+			Attach(theConnection, aRoom, anId, aFirstTurn);
 			return true;
 		}
+	}
+	// A running simulation must keep its original seat. Only a fresh join can
+	// use the name fallback or be assigned another player ID.
+	if (aResume)
+	{
+		SendError(theConnection, ErrorCode::CannotResume);
+		return true;
 	}
 
 	// the same name coming back takes its old seat
@@ -290,7 +305,7 @@ bool RelayServer::HandleHello(Connection& theConnection, bool theCreate, Reader&
 	return true;
 }
 
-void RelayServer::Attach(Connection& theConnection, Room& theRoom, int thePlayer)
+void RelayServer::Attach(Connection& theConnection, Room& theRoom, int thePlayer, uint32_t theFirstTurn)
 {
 	Player& aPlayer = theRoom.mPlayers[thePlayer];
 	aPlayer.mConnection = &theConnection;
@@ -302,7 +317,7 @@ void RelayServer::Attach(Connection& theConnection, Room& theRoom, int thePlayer
 	SendPlayers(theRoom);
 	if (theRoom.mStarted)
 	{
-		SendLog(theRoom, theConnection);
+		SendLog(theRoom, theConnection, theFirstTurn);
 		if (aPlayer.mLeft)
 		{
 			const uint8_t aCommand[] = { static_cast<uint8_t>(Command::PlayerJoined), static_cast<uint8_t>(thePlayer) };
@@ -313,12 +328,21 @@ void RelayServer::Attach(Connection& theConnection, Room& theRoom, int thePlayer
 	aPlayer.mLeft = false;
 }
 
-void RelayServer::SendLog(Room& theRoom, Connection& theConnection)
+void RelayServer::SendLog(const Room& theRoom, Connection& theConnection, uint32_t theFirstTurn)
 {
-	AppendFrame(theConnection.mOut, ServerMsg::Started, Writer().U32(theRoom.mSeed).U32(theRoom.mTurn).mData);
-	uint32_t aNext = 0;
-	for (const LoggedTurn& aTurn : theRoom.mLog)
+	Writer aStart;
+	aStart.U32(theRoom.mSeed).U32(theRoom.mTurn);
+	if (theFirstTurn != 0)
+		aStart.U32(theFirstTurn);
+	AppendFrame(theConnection.mOut, ServerMsg::Started, aStart.mData);
+
+	// The log is sparse. A resume point may fall in the middle of an empty run.
+	uint32_t aNext = theFirstTurn;
+	auto anItr = std::lower_bound(theRoom.mLog.begin(), theRoom.mLog.end(), theFirstTurn,
+		[](const LoggedTurn& aTurn, uint32_t theIndex) { return aTurn.mTurn < theIndex; });
+	for (; anItr != theRoom.mLog.end(); ++anItr)
 	{
+		const LoggedTurn& aTurn = *anItr;
 		if (aTurn.mTurn > aNext)
 			AppendFrame(theConnection.mOut, ServerMsg::EmptyTurns, Writer().U32(aNext).U32(aTurn.mTurn - aNext).mData);
 		AppendFrame(theConnection.mOut, ServerMsg::Turn, aTurn.mPayload);

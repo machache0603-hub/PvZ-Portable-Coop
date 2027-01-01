@@ -14,6 +14,10 @@ This is an independent fork of PvZ-Portable. Multiplayer co-op is developed and 
 
 本仓库的初始源码来自[联机分支 ad6b3ed](https://github.com/machache0603-hub/PvZ-Portable/commit/ad6b3ed94f14fd01d0e78e896af330dedc6aab32)。请从本仓库[编译桌面客户端](#compiling)。下方上游文档中的预编译包和网页版链接均指向原项目。
 
+联机地图从 9 列扩展到 17 列。白天、黑夜和屋顶有 10 行，泳池和浓雾有 12 行。请所有玩家一起更新客户端。
+
+短暂断网时请保留游戏窗口。只要原对局仍在，客户端会自动重连，从断线前的进度继续，只补齐缺失的回合。关闭游戏后重新加入需要从头回放。自建中继也要更新，才能只传输缺失的回合。
+
 ### 双人联机
 
 双方使用相同的客户端版本和游戏模式，各自准备正版 GOTY 的 `main.pak` 和 `properties/`。仓库不含游戏数据。在主菜单点击 **联机**，按下表填写「主机」栏。
@@ -36,6 +40,10 @@ This is an independent fork of PvZ-Portable. Multiplayer co-op is developed and 
 Defend the same lawn with friends in Endless Survival. Choose from five stages — Day, Night, Pool, Fog and Roof. Rooms default to two players, and the host can adjust the player limit. You can see teammates’ cursors, pause the game for everyone and reconnect after a dropped connection.
 
 This repository started from [co-op commit ad6b3ed](https://github.com/machache0603-hub/PvZ-Portable/commit/ad6b3ed94f14fd01d0e78e896af330dedc6aab32). [Build the desktop client](#compiling) from this repository to play co-op. The prebuilt downloads and browser links in the upstream documentation below point to the original project.
+
+Co-op maps now have 17 columns, up from 9. Day, Night and Roof have 10 rows each. Pool and Fog have 12. All players should update their clients together.
+
+Keep the game open during a brief outage. While the original match is still available, the client automatically reconnects and plays only the turns it missed. Reopening the game requires a full replay. Update self-hosted relays to send only the missing turns.
 
 ### Play with a friend
 
@@ -75,7 +83,7 @@ Sunny hosted an Endless Pool game. The lobby shows 2 / 2 players after Clover jo
 
 ![双人大厅，房间号已隐藏 / Two-player lobby with the room code masked](docs/images/coop-lobby.png)
 
-### 泳池实战 / Pool gameplay
+### 泳池实战（早期 9 列版本） / Pool gameplay (earlier 9-column version)
 
 左上方的 Clover 标记显示队友的光标位置。点击右上方的「队友卡槽」可以查看队友的选卡。
 

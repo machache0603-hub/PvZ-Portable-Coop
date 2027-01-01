@@ -29,7 +29,9 @@
 #include <deque>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Net
@@ -74,6 +76,7 @@ public:
 	bool	BeginTick(std::vector<TurnCommand>& theCommands);	// true when this tick opens a turn; fills in its commands
 	int		BufferedTicks() const;
 	bool	IsCatchingUp() const { return BufferedTicks() > 20 * TICKS_PER_TURN; }
+	bool	CanPlay() const { return mState == State::Playing && !mReconnecting && !IsCatchingUp(); }
 
 	State						mState = State::Connecting;
 	std::string					mError;			// UTF-8, ready to show
@@ -96,29 +99,35 @@ public:
 #endif
 
 private:
+#ifdef PVZP_NET_TESTS
+	friend struct ResumeTests;
+#endif
 	void	SendJoin(const std::string& theCode);
 	bool	Open(const std::string& theHost, uint16_t thePort);
 	void	Fail(const std::string& theError, bool theMayReconnect = true);
 	void	HandleMessage(ServerMsg theType, Reader& theReader);
+	void	ProcessInput();
 
 	std::unique_ptr<RelayServer>	mLocalServer;
 	Socket							mSocket = INVALID;
 	std::vector<uint8_t>			mIn;
 	std::vector<uint8_t>			mOut;
-	std::deque<std::vector<TurnCommand>> mTurns;
+	// Empty turns are implicit. A range without input costs no queue entries.
+	std::deque<std::pair<uint32_t, std::vector<TurnCommand>>> mTurns;
 	int								mTickInTurn = 0;
 	bool							mBuffering = true;
 	int								mLowestBuffer = 1000;	// of the current observation period
 	int								mObservedFrames = 0;
 	int								mSurplusTicks = 0;		// buffered without need; adds to the delay of every click
-	int								mConnectFrames = 0;
 	std::string						mHost, mBuild, mName;
 	uint16_t						mPort = 0;
 	uint32_t						mToken = 0;		// proves that a reconnection owns the seat
 	std::chrono::steady_clock::time_point mLastUpdate, mLastHeard, mLastPing;
-	int								mAttempts = 0;
-	uint32_t						mReceivedTurns = 0;
-	uint32_t						mSkipTurns = 0;		// turns the relay repeats after a reconnection
+	std::chrono::steady_clock::time_point mNextRetry, mConnectDeadline;
+	static constexpr auto			INITIAL_RETRY_DELAY = std::chrono::milliseconds(250);
+	std::chrono::milliseconds		mRetryDelay = INITIAL_RETRY_DELAY;
+	uint32_t						mReceivedTurns = 0; // first turn not fully decoded, including queued turns in the prefix
+	std::optional<uint32_t>			mResumeTarget; // end of the missing range announced by Started
 };
 }
 

@@ -29,7 +29,7 @@
 
 constexpr const int BEGHOULED_MAX_GRIDSIZEX = 8;
 constexpr const int BEGHOULED_MAX_GRIDSIZEY = 5;
-constexpr const int ART_CHALLEGE_SIZE_X = MAX_GRID_SIZE_X;
+constexpr const int ART_CHALLEGE_SIZE_X = CLASSIC_GRID_SIZE_X;
 constexpr const int MAX_PICK_GRID_SIZE = 50;
 
 using namespace Sexy;
@@ -59,7 +59,7 @@ enum BeghouledUpgrade : int32_t
 
 struct BeghouledBoardState
 {
-	SeedType		        mSeedType[9][6];
+	SeedType		        mSeedType[CLASSIC_GRID_SIZE_X][CLASSIC_GRID_SIZE_Y];
 };
 
 class Challenge
@@ -70,7 +70,7 @@ public:
 	int32_t					mBeghouledMouseCapture;
 	int32_t                 mBeghouledMouseDownX;
 	int32_t                 mBeghouledMouseDownY;
-	int32_t                mBeghouledEated[9][6];
+	int32_t                mBeghouledEated[CLASSIC_GRID_SIZE_X][CLASSIC_GRID_SIZE_Y];
 	int32_t                mBeghouledPurcasedUpgrade[NUM_BEGHOULED_UPGRADES];
 	int32_t                 mBeghouledMatchesThisMove;
 	ChallengeState          mChallengeState;
@@ -488,7 +488,7 @@ inline constexpr ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {
 	{ ZOMBIE_REDEYE_GARGANTUAR, {0} },
 };
 
-inline constexpr SeedType gArtChallengeWallnut[CLASSIC_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {
+inline constexpr SeedType gArtChallengeWallnut[CLASSIC_GRID_SIZE_Y][CLASSIC_GRID_SIZE_X] = {
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_WALLNUT,   SEED_WALLNUT,   SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_NONE},
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_NONE},
@@ -497,7 +497,7 @@ inline constexpr SeedType gArtChallengeWallnut[CLASSIC_GRID_SIZE_Y][MAX_GRID_SIZ
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE}
 };
 
-inline constexpr SeedType gArtChallengeSunFlower[CLASSIC_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {
+inline constexpr SeedType gArtChallengeSunFlower[CLASSIC_GRID_SIZE_Y][CLASSIC_GRID_SIZE_X] = {
 	{SEED_NONE,     SEED_NONE,      SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_STARFRUIT, SEED_WALLNUT,   SEED_WALLNUT,   SEED_WALLNUT,   SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_NONE,      SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE},
@@ -506,7 +506,7 @@ inline constexpr SeedType gArtChallengeSunFlower[CLASSIC_GRID_SIZE_Y][MAX_GRID_S
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE}
 };
 
-inline constexpr SeedType gArtChallengeStarFruit[CLASSIC_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {
+inline constexpr SeedType gArtChallengeStarFruit[CLASSIC_GRID_SIZE_Y][CLASSIC_GRID_SIZE_X] = {
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_STARFRUIT, SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_NONE,      SEED_NONE},

@@ -22,6 +22,7 @@
 #include <memory>
 #include <math.h>
 #include "PoolEffect.h"
+#include "../Board.h"
 #include "../../LawnApp.h"
 #include "../../Resources.h"
 #include "../../GameConstants.h"
@@ -148,13 +149,14 @@ void PoolEffect::PoolEffectDraw(Sexy::Graphics* g, bool theIsNight)
 	}
 	// the co-op pool starts two rows lower and is four rows high
 	const bool aIsCoopPool = mApp->mCoopMode && mApp->mBoard;
+	const float aExtraWidth = aIsCoopPool ? mApp->mBoard->ExtraWidth() : 0.0f;
 	const float aPoolTop = aIsCoopPool ? 449.0f : 279.0f;
 	const float aPoolScaleY = aIsCoopPool ? (162.0f + 170.0f) / 162.0f : 1.0f;
 	const float aClipOffsetX = aIsCoopPool ? g->mTransX : 0.0f;
 	const float aClipOffsetY = aIsCoopPool ? g->mTransY : 0.0f;
 
 	//pool background
-	float aGridSquareX = IMAGE_POOL->GetWidth() / 15.0f;
+	const float aGridSquareX = (IMAGE_POOL->GetWidth() + aExtraWidth) / 15.0f;
 	float aGridSquareY = IMAGE_POOL->GetHeight() / 5.0f;
 
 	constexpr unsigned int POOL_PHASE_PERIOD = 158400u; // LCM of all sin wave effective periods (800, 150, 900, 110, 1600/3, 100, 360, 320, 44)
@@ -227,7 +229,7 @@ void PoolEffect::PoolEffectDraw(Sexy::Graphics* g, bool theIsNight)
 					int aIndexY = y + aIndexOffsetY[aVertIndex];
 					if (aLayer == 2) //caustic effect
 					{
-						pVert->x = (704.0f / 15.0f) * aIndexX + 45.0f; //x-offset
+						pVert->x = ((704.0f + aExtraWidth) / 15.0f) * aIndexX + 45.0f; //x-offset
 						pVert->y = aPoolTop + 9.0f + 30.0f * aIndexY * aPoolScaleY; //y-offset
 						pVert->u = aOffsetArray[2][aIndexX][aIndexY][0] + aIndexX / 15.0f;
 						pVert->v = aOffsetArray[2][aIndexX][aIndexY][1] + aIndexY / 5.0f;

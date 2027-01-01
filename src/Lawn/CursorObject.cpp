@@ -249,7 +249,7 @@ void CursorPreview::Update()
 	int aMouseY = mApp->mWidgetManager->mLastMouseY;
 	mGridX = mBoard->PlantingPixelToGridX(aMouseX, aMouseY, aSeedType);
 	mGridY = mBoard->PlantingPixelToGridY(aMouseX, aMouseY, aSeedType);
-	if (mGridX >= 0 && mGridX < MAX_GRID_SIZE_X && mGridY >= 0 && mGridY <= mBoard->GridRows())
+	if (mGridX >= 0 && mGridX < mBoard->GridCols() && mGridY >= 0 && mGridY < mBoard->GridRows())
 	{
 		bool aShow = false;
 		if (mBoard->IsPlantInCursor() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType) == PlantingReason::PLANTING_OK)

@@ -530,7 +530,9 @@ int Plant::CalcRenderOrder()
 		anOrder = PLANT_ORDER::PLANT_ORDER_LILYPAD;
 	}
 
-	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 - mX + 800);
+	// Keep the full lawn in the original depth range, below the zombie layer 1000 units later.
+	const int aDepthX = mBoard && mApp->mCoopMode ? mX * BOARD_WIDTH / mBoard->WorldWidth() : mX;
+	return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 - aDepthX + BOARD_WIDTH);
 }
 
 void Plant::SetSleeping(bool theIsAsleep)
@@ -2098,7 +2100,7 @@ void Plant::UpdateMagnetShroom()
 			if (aZombie->IsDeadOrDying())
 				continue;
 
-			if (aZombieRect.mX > BOARD_WIDTH || aDiffY > 2 || aDiffY < -2)
+			if (aZombieRect.mX > mBoard->WorldWidth() || aDiffY > 2 || aDiffY < -2)
 				continue;
 
 			if (aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING ||
@@ -3674,11 +3676,8 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
 	}
 	else if (theSeedType == SeedType::SEED_SPIKEWEED || theSeedType == SeedType::SEED_SPIKEROCK)
 	{
-		int aBottomRow = 4;
-		if (theBoard && theBoard->StageHas6Rows())
-		{
-			aBottomRow = theBoard->LastPlayableRow();
-		}
+		const int aBottomRow = theBoard ? theBoard->LastPlayableRow() : 4;
+		const int aFirstFrontCol = (theBoard ? theBoard->GridCols() : CLASSIC_GRID_SIZE_X) - 2;
 
 		if (theSeedType == SeedType::SEED_SPIKEROCK)
 		{
@@ -3697,11 +3696,11 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
 		{
 			aHeightOffset += 0.0f;
 		}
-		else if (theRow == aBottomRow && theCol >= 7 && theBoard->StageHas6Rows())
+		else if (theRow == aBottomRow && theCol >= aFirstFrontCol && theBoard && theBoard->StageHas6Rows())
 		{
 			aHeightOffset += 1.0f;
 		}
-		else if (theRow == aBottomRow && theCol < 7)
+		else if (theRow == aBottomRow && theCol < aFirstFrontCol)
 		{
 			aHeightOffset += 12.0f;
 		}
@@ -4762,7 +4761,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		}
 		else
 		{
-			aRangeX = 700.0f - aOriginX;
+			aRangeX = mBoard->WorldWidth() - 100.0f - aOriginX;
 			aRangeY = 0.0f;
 		}
 		if (aRangeX < 40.0f)
@@ -4961,7 +4960,7 @@ int Plant::DistanceToClosestZombie()
 {
 	int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
 	Rect aAttackRect = GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
-	int aClosestDistance = 1000;
+	int aClosestDistance = 1000 + mBoard->ExtraWidth();
 
 	for (Zombie* aZombie : mBoard->mZombies)
 	{
@@ -5245,6 +5244,7 @@ Rect Plant::GetPlantRect()
 Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
 {
 	Rect aRect;
+	const int aBoardWidth = mBoard ? mBoard->WorldWidth() : BOARD_WIDTH;
 	if (mApp->IsWallnutBowlingLevel())
 	{
 		aRect = Rect(mX, mY, mWidth - 20, mHeight);
@@ -5263,7 +5263,7 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
 	}
 	else if (gPlus95 && mSeedType == SeedType::SEED_FUMESHROOM)
 	{
-		aRect = Rect(mX + 60, mY, BOARD_WIDTH, mHeight);
+		aRect = Rect(mX + 60, mY, aBoardWidth, mHeight);
 	}
 	else switch (mSeedType)
 	{
@@ -5279,8 +5279,13 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
 	case SeedType::SEED_FUMESHROOM:     aRect = Rect(mX + 60,       mY,             340,                mHeight);               break;
 	case SeedType::SEED_GLOOMSHROOM:    aRect = Rect(mX - 80,       mY - 80,        240,                240);                   break;
 	case SeedType::SEED_TANGLEKELP:     aRect = Rect(mX,            mY,             mWidth,             mHeight);               break;
-	case SeedType::SEED_CATTAIL:        aRect = Rect(-BOARD_WIDTH,  -BOARD_HEIGHT,  BOARD_WIDTH * 2,    BOARD_HEIGHT * 2);      break;
-	default:                            aRect = Rect(mX + 60,       mY,             BOARD_WIDTH,        mHeight);               break;
+	case SeedType::SEED_CATTAIL:
+	{
+		const int aBoardHeight = mBoard ? mBoard->WorldHeight() : BOARD_HEIGHT;
+		aRect = Rect(-aBoardWidth, -aBoardHeight, aBoardWidth * 2, aBoardHeight * 2);
+		break;
+	}
+	default:                            aRect = Rect(mX + 60,       mY,             aBoardWidth,        mHeight);               break;
 	}
 
 	return aRect;

@@ -106,7 +106,7 @@ Challenge::Challenge()
 
 void Challenge::LoadBeghouledBoardState(BeghouledBoardState* theBoardState)
 {
-	for (int i = 0; i < MAX_GRID_SIZE_X; i++)
+	for (int i = 0; i < CLASSIC_GRID_SIZE_X; i++)
 		for (int j = 0; j < CLASSIC_GRID_SIZE_Y; j++)
 			theBoardState->mSeedType[i][j] = SEED_NONE;
 
@@ -586,7 +586,7 @@ void Challenge::BeghouledClearCrater(int theCount)
 	mBoard->ClearAdvice(ADVICE_BEGHOULED_USE_CRATER_1);
 	mBoard->ClearAdvice(ADVICE_BEGHOULED_USE_CRATER_2);
 
-	for (int aGridX = 0; aGridX < MAX_GRID_SIZE_X; aGridX++)
+	for (int aGridX = 0; aGridX < CLASSIC_GRID_SIZE_X; aGridX++)
 	{
 		for (int aGridY = 0; aGridY < BEGHOULED_MAX_GRIDSIZEY; aGridY++)
 		{
@@ -2044,7 +2044,7 @@ void Challenge::CheckForCompleteArtChallenge(int theGridX, int theGridY)
 
 	for (int aGridY = 0; aGridY < CLASSIC_GRID_SIZE_Y; aGridY++)
 	{
-		for (int aGridX = 0; aGridX < MAX_GRID_SIZE_X; aGridX++)
+		for (int aGridX = 0; aGridX < CLASSIC_GRID_SIZE_X; aGridX++)
 		{
 			SeedType aSeedType = GetArtChallengeSeed(aGridX, aGridY);
 			if (aSeedType != SEED_NONE)
@@ -2067,7 +2067,7 @@ void Challenge::DrawArtChallenge(Graphics* g)
 
 	for (int aRow = 0; aRow < CLASSIC_GRID_SIZE_Y; aRow++)
 	{
-		for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+		for (int aCol = 0; aCol < CLASSIC_GRID_SIZE_X; aCol++)
 		{
 			SeedType aSeedType = GetArtChallengeSeed(aCol, aRow);
 			if (aSeedType != SEED_NONE && mBoard->GetTopPlantAt(aCol, aRow, TOPPLANT_ONLY_NORMAL_POSITION) == nullptr)
@@ -2089,7 +2089,7 @@ void Challenge::DrawBeghouled(Graphics* g)
 {
 	for (int aGridY = 0; aGridY < CLASSIC_GRID_SIZE_Y; aGridY++)
 	{
-		for (int aGridX = 0; aGridX < MAX_GRID_SIZE_X; aGridX++)
+		for (int aGridX = 0; aGridX < CLASSIC_GRID_SIZE_X; aGridX++)
 		{
 			if (mBeghouledEated[aGridX][aGridY])
 			{
@@ -2545,7 +2545,7 @@ void Challenge::WhackAZombiePlaceGraves(int theGraveCount)
 	int aPickCount = 0;
 	PvzpWeightedGridArray aPicks[36];
 
-	for (int aCol = 3; aCol < MAX_GRID_SIZE_X; aCol++)
+	for (int aCol = 3; aCol < CLASSIC_GRID_SIZE_X; aCol++)
 	{
 		for (int aRow = 0; aRow < CLASSIC_GRID_SIZE_Y; aRow++)
 		{
@@ -2745,7 +2745,7 @@ void Challenge::GraveDangerSpawnRandomGrave()
 	int aPickCount = 0;
 	PvzpWeightedGridArray aPicks[5 * MAX_GRID_SIZE_Y];
 
-	for (int aCol = 4; aCol < MAX_GRID_SIZE_X; aCol++)
+	for (int aCol = mBoard->GridCols() - 5; aCol < mBoard->GridCols(); aCol++)
 	{
 		for (int aRow = 0; aRow < mBoard->GridRows(); aRow++)
 		{
@@ -3495,7 +3495,7 @@ void Challenge::ZombiquariumUpdate()
 
 void Challenge::ShovelAddWallnuts()
 {
-	for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+	for (int aCol = 0; aCol < CLASSIC_GRID_SIZE_X; aCol++)
 	{
 		for (int aRow = 0; aRow < CLASSIC_GRID_SIZE_Y - 1; aRow++)
 		{
@@ -3586,7 +3586,7 @@ void Challenge::ScaryPotterPopulate()
 {
 	int aGridArrayCount = 0;
 	PvzpWeightedGridArray aGridArray[MAX_SCARY_POTS];
-	for (int aGridX = 0; aGridX < MAX_GRID_SIZE_X; aGridX++)
+	for (int aGridX = 0; aGridX < CLASSIC_GRID_SIZE_X; aGridX++)
 	{
 		for (int aGridY = 0; aGridY < CLASSIC_GRID_SIZE_Y - 1; aGridY++)
 		{
@@ -4192,7 +4192,7 @@ void Challenge::IZombiePlacePlants(SeedType theSeedType, int theCount, int theGr
 	}
 
 	int aGridArrayCount = 0;
-	PvzpWeightedGridArray aGridArray[MAX_GRID_SIZE_X * CLASSIC_GRID_SIZE_Y];
+	PvzpWeightedGridArray aGridArray[CLASSIC_GRID_SIZE_X * CLASSIC_GRID_SIZE_Y];
 	// Collect candidate squares from rows aMinGridY to aMaxGridY
 	for (int aRow = aMinGridY; aRow <= aMaxGridY; aRow++)
 	{
@@ -4690,9 +4690,9 @@ int Challenge::SquirrelCountUncaught()
 
 void Challenge::SquirrelStart()
 {
-	PvzpWeightedGridArray aPicks[MAX_GRID_SIZE_X * (CLASSIC_GRID_SIZE_Y - 1)];
+	PvzpWeightedGridArray aPicks[CLASSIC_GRID_SIZE_X * (CLASSIC_GRID_SIZE_Y - 1)];
 	int aPicksCount = 0;
-	for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+	for (int aCol = 0; aCol < CLASSIC_GRID_SIZE_X; aCol++)
 	{
 		for (int aRow = 0; aRow < CLASSIC_GRID_SIZE_Y - 1; aRow++)
 		{

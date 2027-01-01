@@ -25,7 +25,9 @@
 constexpr const double PI = 3.141592653589793;
 
 // Constants
-constexpr const int MAX_GRID_SIZE_X = 9;
+constexpr const int CLASSIC_GRID_SIZE_X = 9; // classic levels and their fixed-size challenge layouts
+constexpr int MAX_GRID_SIZE_X = 17; // board capacity; iterate over Board::GridCols()
+constexpr int GRID_CELL_WIDTH = 80;
 constexpr const int CLASSIC_GRID_SIZE_Y = 6; // rows of the single-player boards (row 5 is unused dirt on 5-row lawns)
 constexpr const int MAX_GRID_SIZE_Y = 12; // array capacity; loop over Board::GridRows() instead
 constexpr const int BOARD_WIDTH = 800;

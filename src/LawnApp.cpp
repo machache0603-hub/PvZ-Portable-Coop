@@ -1637,7 +1637,7 @@ void LawnApp::DoCoopDialog()
 
 // Players can only share a simulation when program and game data are the same.
 // Raise COOP_REVISION with every change that affects the simulation.
-static constexpr int COOP_REVISION = 7;
+static constexpr int COOP_REVISION = 9;
 
 std::string LawnApp::GetCoopBuildId()
 {

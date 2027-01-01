@@ -169,7 +169,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 
 	mFromWave = theFromWave;
 	mRow = theRow;
-	mPosX = 780 + Rand(ZOMBIE_START_RANDOM_OFFSET);
+	const int aBoardWidth = mBoard ? mBoard->WorldWidth() : WIDE_BOARD_WIDTH;
+	mPosX = aBoardWidth - 20 + Rand(ZOMBIE_START_RANDOM_OFFSET);
 	mPosY = GetPosYBasedOnRow(theRow);
 	mVelX = 0.0f;
 	mVelZ = 0.0f;
@@ -396,7 +397,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mZombiePhase = ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT;
 		mHasObject = true;
 		mVariant = false;
-		mPosX = WIDE_BOARD_WIDTH + 70 + Rand(10);
+		mPosX = aBoardWidth + 70 + Rand(10);
 		if (IsOnBoard())
 		{
 			PlayZombieReanim("anim_run", ReanimLoopType::REANIM_LOOP, 0, 0.0f);
@@ -434,7 +435,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mBodyHealth = 3000;
 		mAnimFrames = 24;
 		mAnimTicksPerFrame = 8;
-		mPosX = WIDE_BOARD_WIDTH + 45 + Rand(10);
+		mPosX = aBoardWidth + 45 + Rand(10);
 		mZombieRect = Rect(-17, -38, 125, 154);
 		mZombieAttackRect = Rect(-30, -38, 89, 154);
 		mVariant = false;
@@ -475,7 +476,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		mBodyHealth = 1350;
 		mAnimFrames = 2;
 		mAnimTicksPerFrame = 8;
-		mPosX = WIDE_BOARD_WIDTH + Rand(10);
+		mPosX = aBoardWidth + Rand(10);
 		aRenderOffset = 8;
 		PlayZombieReanim("anim_drive", ReanimLoopType::REANIM_LOOP, 0, 12.0f);
 		mZombieRect = Rect(0, -13, 153, 140);
@@ -485,7 +486,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 
 	case ZombieType::ZOMBIE_CATAPULT:
 		mBodyHealth = 850;
-		mPosX = WIDE_BOARD_WIDTH + 25 + Rand(10);
+		mPosX = aBoardWidth + 25 + Rand(10);
 		mSummonCounter = 20;
 		if (IsOnBoard())
 		{
@@ -568,7 +569,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		}
 		else
 		{
-			mPosX = WIDE_BOARD_WIDTH + 80;
+			mPosX = aBoardWidth + 80;
 			mZombieRect = Rect(-50, 0, 275, 115);
 			mHelmType = HelmType::HELMTYPE_BOBSLED;
 			mHelmHealth = 300;
@@ -613,7 +614,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 			mBodyHealth = 820;
 		}
 
-		mPosX = WIDE_BOARD_WIDTH;
+		mPosX = aBoardWidth;
 		break;
 	}
 
@@ -1124,7 +1125,7 @@ void Zombie::PickBungeeZombieTarget(int theColumn)
 	PvzpWeightedGridArray aPicks[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
 	int aPickCount = 0;
 
-	for (int x = 0; x < MAX_GRID_SIZE_X; x++)
+	for (int x = 0; x < mBoard->GridCols(); x++)
 	{
 		if (theColumn == -1 || theColumn == x)
 		{
@@ -1606,7 +1607,7 @@ void Zombie::UpdateZombieCatapult()
 {
 	if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
 	{
-		if (mPosX <= 650 && FindCatapultTarget() && mSummonCounter > 0)
+		if (mPosX <= mBoard->WorldWidth() - 150 && FindCatapultTarget() && mSummonCounter > 0)
 		{
 			mZombiePhase = ZombiePhase::PHASE_CATAPULT_LAUNCHING;
 			mPhaseCounter = 300;
@@ -1848,7 +1849,8 @@ void Zombie::UpdateZombieDolphinRider()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING && !aBackwards)
 	{
-		if (mX > 700 && mX <= 720)
+		const int aPoolEdge = mBoard->WorldWidth() - 80;
+		if (mX > aPoolEdge - 20 && mX <= aPoolEdge)
 		{
 			mZombiePhase = ZombiePhase::PHASE_DOLPHIN_INTO_POOL;
 			PlayZombieReanim("anim_jumpinpool", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
@@ -1948,7 +1950,7 @@ void Zombie::UpdateZombieDolphinRider()
 	}
 	else if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL)
 	{
-		if ((mX <= 10 && !aBackwards) || (mX > 680 && aBackwards))
+		if ((mX <= 10 && !aBackwards) || (mX > mBoard->WorldWidth() - 120 && aBackwards))
 		{
 			mAltitude = -40.0f;
 			mZombieHeight = ZombieHeight::HEIGHT_OUT_OF_POOL;
@@ -1966,7 +1968,8 @@ void Zombie::UpdateZombieSnorkel()
 	bool aBackwards = IsWalkingBackwards();
 	if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING && !aBackwards)
 	{
-		if (mX > 700 && mX <= 720)
+		const int aPoolEdge = mBoard->WorldWidth() - 80;
+		if (mX > aPoolEdge - 20 && mX <= aPoolEdge)
 		{
 			mVelX = 0.2f;
 			mZombiePhase = ZombiePhase::PHASE_SNORKEL_INTO_POOL;
@@ -2009,7 +2012,7 @@ void Zombie::UpdateZombieSnorkel()
 			PoolSplash(false);
 			StartWalkAnim(0);
 		}
-		else if (mX > 640 && aBackwards)
+		else if (mX > mBoard->WorldWidth() - 160 && aBackwards)
 		{
 			mAltitude = -90.0f;
 			mPosX += 15.0f;
@@ -2990,7 +2993,7 @@ void Zombie::UpdateZombieDancer()
 		mSummonCounter--;
 		if (mSummonCounter == 0)
 		{
-			if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f)
+			if (GetDancerFrame() == 12 && mHasHead && mPosX < mBoard->WorldWidth() - 100.0f)
 			{
 				mZombiePhase = ZombiePhase::PHASE_DANCER_SNAPPING_FINGERS_WITH_LIGHT;
 				PlayZombieReanim("anim_point", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
@@ -4057,7 +4060,7 @@ void Zombie::UpdateZamboni()
 {
 	if (mPosX > 400.0f && !mFlatTires)
 	{
-		mVelX = PvzpAnimateCurveFloat(700, 300, mPosX, 0.25f, 0.05f, PvzpCurves::CURVE_LINEAR);
+		mVelX = PvzpAnimateCurveFloat(mBoard->WorldWidth() - 100, 300, mPosX, 0.25f, 0.05f, PvzpCurves::CURVE_LINEAR);
 	}
 	else if (mFlatTires && mVelX > 0.0005f)
 	{
@@ -4074,7 +4077,7 @@ void Zombie::UpdateZamboni()
 		anIceX = std::max(anIceX, 25);
 	}
 	mBoard->mIceMinX[mRow] = std::min(mBoard->mIceMinX[mRow], anIceX);
-	if (anIceX < 800)
+	if (anIceX < mBoard->WorldWidth())
 	{
 		mBoard->mIceTimer[mRow] = 3000;
 		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BOBSLED_BONANZA)
@@ -4293,7 +4296,7 @@ void Zombie::UpdateZombiePosition()
 	if (mBlowingAway)
 	{
 		mPosX += 10.0f;
-		if (mX > 850)
+		if (mX > mBoard->WorldWidth() + 50)
 		{
 			DieWithLoot();
 			return;
@@ -4569,7 +4572,7 @@ void Zombie::UpdateActions()
 
 void Zombie::CheckForBoardEdge()
 {
-	if (IsWalkingBackwards() && mPosX > 850.0f)
+	if (IsWalkingBackwards() && mPosX > mBoard->WorldWidth() + 50.0f)
 	{
 		DieNoLoot();
 		return;
@@ -5703,7 +5706,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	{
 		aFadeAlpha = std::clamp(255 * mZombieFade / 10, 0, 255);
 	}
-	else if (mApp->mCoopMode && mApp->mGameScene == GameScenes::SCENE_PLAYING && mPosX >= 760.0f)
+	else if (mApp->mCoopMode && mBoard && mApp->mGameScene == GameScenes::SCENE_PLAYING && mPosX >= mBoard->WorldWidth() - 40.0f)
 	{
 		// the zoomed out view shows the part of the street where they appear
 		constexpr int FADE_IN_TIME = 50;
@@ -6547,7 +6550,7 @@ void Zombie::ZamboniDeath(unsigned int theDamageFlags)
 		mApp->AddPvzpParticle(mPosX + 29.0f, mPosY + 114.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZAMBONI_TIRE);
 		mVelX = 0.0f;
 
-		if (Rand(4) == 0 && mPosX < 600.0f)
+		if (Rand(4) == 0 && mPosX < mBoard->WorldWidth() - 200.0f)
 		{
 			PlayZombieReanim("anim_wheelie2", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 10.0f);
 			mPhaseCounter = 280;
@@ -6985,7 +6988,7 @@ void Zombie::CheckForPool()
 	bool aIsPoolSquare =
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 75, mY), mRow) &&
 		mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 45, mY), mRow) &&
-		mX < 680;
+		mX < mBoard->WorldWidth() - 120;
 
 	if (!mInPool && aIsPoolSquare)
 	{
@@ -8234,7 +8237,7 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
 		return TestBit(theDamageRangeFlags, static_cast<int>(DamageRangeFlags::DAMAGES_OFF_GROUND));
 	}
 
-	if (mZombieType != ZombieType::ZOMBIE_BOBSLED && GetZombieRect().mX > WIDE_BOARD_WIDTH)
+	if (mZombieType != ZombieType::ZOMBIE_BOBSLED && GetZombieRect().mX > (mBoard ? mBoard->WorldWidth() : WIDE_BOARD_WIDTH))
 	{
 		return false;  // off-board zombies cannot be hit, except the bobsled team
 	}
