@@ -1,48 +1,87 @@
-**上游官方仓库：[https://github.com/wszqkzqk/PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable)**
+**上游官方仓库 / Official upstream repository** · [https://github.com/wszqkzqk/PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable)
 
-本项目是基于 PvZ-Portable 的个人二次开发版本。多人联机功能由本仓库独立维护。
+本项目是基于 PvZ-Portable 的个人二次开发版本，多人联机功能由本仓库独立维护。
 
-# PvZ-Portable-Coop ｜ 多人联机无尽生存
+This is an independent fork of PvZ-Portable. Multiplayer co-op is developed and maintained here.
 
-和朋友在同一块草坪上合作守住一波又一波僵尸。房主可以选择白天、黑夜、泳池、浓雾或屋顶，默认两人，也可以调整房间人数。游戏支持显示队友光标、同步暂停和断线重连。
+# PvZ-Portable-Coop
 
-本仓库的初始源码来自 [联机分支 ad6b3ed](https://github.com/machache0603-hub/PvZ-Portable/commit/ad6b3ed94f14fd01d0e78e896af330dedc6aab32)。请从本仓库[编译桌面客户端](#compiling)。下方英文文档中的预编译包与网页版链接指向上游项目。
+[中文联机指南](#中文联机指南) · [English guide](#english-guide) · [实机截图 / Screenshots](#screenshots)
 
-## 两个人怎么联机
+## 中文联机指南
 
-双方使用同一版本和相同模式，各自准备正版 GOTY 的 `main.pak` 和 `properties/`。仓库不含游戏数据。启动客户端后，在主菜单点击 **联机**。
+和朋友一起守住同一块草坪，挑战无尽生存。房主可以选择白天、黑夜、泳池、浓雾或屋顶。房间默认两人，人数上限可调整。游戏支持显示队友光标、同步暂停和断线重连。
 
-| 连接方式 | 房主的「主机」栏 | 队友的「主机」栏 |
+本仓库的初始源码来自[联机分支 ad6b3ed](https://github.com/machache0603-hub/PvZ-Portable/commit/ad6b3ed94f14fd01d0e78e896af330dedc6aab32)。请从本仓库[编译桌面客户端](#compiling)。下方上游文档中的预编译包和网页版链接均指向原项目。
+
+### 双人联机
+
+双方使用相同的客户端版本和游戏模式，各自准备正版 GOTY 的 `main.pak` 和 `properties/`。仓库不含游戏数据。在主菜单点击 **联机**，按下表填写「主机」栏。
+
+| 连接方式 | 房主 | 队友 |
 | --- | --- | --- |
 | 同一局域网 | 留空，客户端会在本机启动服务 | 填房主的局域网 IPv4 地址 |
 | 异地联机 | 填自建中继的地址和端口 | 填同一个地址和端口 |
 
-1. 房主填写昵称，选好场景和人数，点击 **创建房间**，再点 **复制房间号** 发给队友。
-2. 队友填写主机、昵称和房间号，点击 **加入房间**。
-3. 房主核对房间里的玩家名单，点击 **开始游戏**。
+1. 房主填写名字，选好场地和人数，点击 **创建房间**，再点 **复制房间号** 发给队友。
+2. 队友填写名字和房间号，点击 **加入房间**。
+3. 房主核对玩家名单，点击 **开始游戏**。
+
+### 自建中继
+
+在双方都能访问的电脑上运行 `pvz-relay 24680`，Windows 下用 `pvz-relay.exe 24680`。客户端的地址格式为 `主机名:端口`，默认使用 TCP 24680。房间号只在创建它的服务上有效。若找不到房间，先核对双方连接的主机与端口。
+
+## English guide
+
+Defend the same lawn with friends in Endless Survival. Choose from five stages — Day, Night, Pool, Fog and Roof. Rooms default to two players, and the host can adjust the player limit. You can see teammates’ cursors, pause the game for everyone and reconnect after a dropped connection.
+
+This repository started from [co-op commit ad6b3ed](https://github.com/machache0603-hub/PvZ-Portable/commit/ad6b3ed94f14fd01d0e78e896af330dedc6aab32). [Build the desktop client](#compiling) from this repository to play co-op. The prebuilt downloads and browser links in the upstream documentation below point to the original project.
+
+### Play with a friend
+
+Both players need the same client version and game mode. Each player must supply `main.pak` and the `properties/` folder from a licensed copy of Plants vs. Zombies GOTY. Game data is not included. Select **联机 (Multiplayer)** on the main menu and fill in **主机 (Host)** as follows.
+
+| Connection | Room host | Teammate |
+| --- | --- | --- |
+| Same LAN | Leave blank to start the built-in server | Enter the host computer’s LAN IPv4 address |
+| Over the internet | Enter the address and port of a self-hosted relay | Enter the same address and port |
+
+1. The host enters a name, selects a stage and player limit, then clicks **创建房间 (Create Room)**. Click **复制房间号 (Copy Room Code)** and share the code privately with your teammate.
+2. The teammate enters a name and the room code, then clicks **加入房间 (Join Room)**.
+3. Once both names appear in the lobby, the host clicks **开始游戏 (Start Game)**.
+
+### Run a relay
+
+Run `pvz-relay 24680` on a computer both players can reach. On Windows, use `pvz-relay.exe 24680`. Enter the address as `hostname:port` in the client. The default is TCP port 24680. Room codes work only on the server that created them. If the room cannot be found, check that both players entered the same host and port.
 
 ```text
-局域网    队友 ──────────→ 房主电脑（内置服务）
-异地      队友 ──────────→ 独立中继 ←────────── 房主
+局域网 / LAN       队友 Teammate ──→ 房主电脑 Host PC
+异地 / Internet    队友 Teammate ──→ 独立中继 Relay ←── 房主 Host
 ```
 
-**自建中继**　在双方都能访问的电脑上运行 `pvz-relay 24680`，Windows 下用 `pvz-relay.exe 24680`。客户端的地址格式为 `主机名:端口`，默认使用 TCP 24680。房间号只在创建它的服务上有效。若找不到房间，先核对双方连接的主机与端口。
+<a id="screenshots"></a>
 
-## 联机实机截图
+## 联机实机截图 / Co-op screenshots
 
 以下画面来自同一台电脑上两个客户端的自动联机测试。房间号在截图前已隐藏。
 
-**双人大厅**　Sunny 创建无尽泳池房间，Clover 加入后，人数显示为 2 / 2。
+These screenshots come from an automated co-op test with two clients on one computer. The room code was masked before capture.
 
-![无尽泳池双人大厅，房间号已用星号遮盖](docs/images/coop-lobby.png)
+### 双人大厅 / Two-player lobby
 
-**泳池实战**　左上方的 Clover 标记显示队友的光标位置。点击右上方的「队友卡槽」可以查看队友的选卡。
+Sunny 创建无尽泳池房间，Clover 加入后，人数显示为 2 / 2。
 
-![双人无尽泳池实战，画面左上方可见队友 Clover 的光标](docs/images/coop-pool.png)
+Sunny hosted an Endless Pool game. The lobby shows 2 / 2 players after Clover joined.
 
-## Online co-op
+![双人大厅，房间号已隐藏 / Two-player lobby with the room code masked](docs/images/coop-lobby.png)
 
-Build the desktop client from this repository to play Endless Survival together across five stages. Leave the host field blank to host on your LAN, or connect both clients to the same standalone relay. Share the room code with your teammates and start once everyone appears in the lobby.
+### 泳池实战 / Pool gameplay
+
+左上方的 Clover 标记显示队友的光标位置。点击右上方的「队友卡槽」可以查看队友的选卡。
+
+The Clover marker near the top left shows your teammate’s cursor. Click **队友卡槽 (Teammate’s Seed Bank)** at the top right to see their seed selection.
+
+![泳池实战和队友光标 / Endless Pool gameplay with Clover’s cursor visible](docs/images/coop-pool.png)
 
 ## Upstream documentation
 
